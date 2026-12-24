@@ -451,7 +451,7 @@
         <div class="sidebar">
             <div class="glass-card">
                 <div class="card-header">
-                    <span class="card-title">⚙️ Konfigurasi Sinyal</span>
+                    <span class="card-title">Konfigurasi Sinyal</span>
                 </div>
 
                 <div class="form-group">
@@ -478,13 +478,13 @@
                 </button>
 
                 <button class="btn btn-secondary" onclick="loadSampleSignal()">
-                    🔄 Refresh / Muat Sinyal Baru
+                    Refresh / Muat Sinyal Baru
                 </button>
             </div>
 
             <div class="glass-card">
                 <div class="card-header">
-                    <span class="card-title">🧠 Arsitektur Jaringan</span>
+                    <span class="card-title">Arsitektur Jaringan</span>
                 </div>
                 <div class="arch-summary">
                     <div class="arch-item">
@@ -533,7 +533,7 @@
             <!-- CLINICAL CLASSIFICATION STATUS -->
             <div class="clinical-banner" id="clinicalBanner">
                 <div class="clinical-left">
-                    <div class="clinical-icon" id="clinicalIcon">❤️</div>
+                    <div class="clinical-icon" id="clinicalIcon">[BP]</div>
                     <div>
                         <div class="clinical-title" id="clinicalCategory">Kategori: Menunggu Inferensi...</div>
                         <div class="clinical-desc" id="clinicalDesc">Klik tombol 'Jalankan Estimasi Model' untuk memprediksi tekanan darah.</div>
@@ -544,7 +544,7 @@
             <!-- WAVEFORM VISUALIZER -->
             <div class="glass-card">
                 <div class="card-header">
-                    <span class="card-title">📈 Inspeksi Gelombang Sinyal ECG (10 Detik @ 125 Hz)</span>
+                    <span class="card-title">Inspeksi Gelombang Sinyal ECG (10 Detik @ 125 Hz)</span>
                 </div>
 
                 <!-- STAGE TABS -->
@@ -665,7 +665,7 @@
             }
 
             const btn = document.getElementById('btnPredict');
-            btn.innerHTML = '⏳ Menjalankan Model BiLSTM...';
+            btn.innerHTML = 'Menjalankan Model BiLSTM...';
             btn.disabled = true;
 
             try {
@@ -691,13 +691,13 @@
                 document.getElementById('clinicalDesc').textContent = clinical.description;
 
                 const icons = {
-                    normal: '💚',
-                    mild: '💛',
-                    moderate: '🧡',
-                    high: '❤️',
-                    critical: '🚨'
+                    normal: '[OK]',
+                    mild: '[ELV]',
+                    moderate: '[ST1]',
+                    high: '[ST2]',
+                    critical: '[CRT]'
                 };
-                document.getElementById('clinicalIcon').textContent = icons[clinical.severity] || '🩺';
+                document.getElementById('clinicalIcon').textContent = icons[clinical.severity] || '[BP]';
 
             } catch (err) {
                 console.error("Gagal inferensi:", err);

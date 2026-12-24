@@ -159,7 +159,7 @@ def preprocess_kachuee_part(
 
     part_name = os.path.basename(mat_path)
     part_stem = os.path.splitext(part_name)[0]
-    log_fn(f"⚡ Melakukan pra-pemrosesan end-to-end: {part_name} -> {os.path.basename(output_npz_path)}")
+    log_fn(f"Melakukan pra-pemrosesan end-to-end: {part_name} -> {os.path.basename(output_npz_path)}")
 
     cell_array = load_mat_file(mat_path)
     num_records = get_num_records(cell_array)
@@ -212,7 +212,7 @@ def preprocess_kachuee_part(
 
     np.savez_compressed(output_npz_path, X=X_arr, y=y_arr, fs=fs, part_name=part_name)
     size_mb = os.path.getsize(output_npz_path) / (1024 * 1024)
-    log_fn(f"  ✅ Selesai: {len(X_arr):,} epoch tersimpan -> {output_npz_path} ({size_mb:.1f} MB)")
+    log_fn(f"  [OK] Selesai: {len(X_arr):,} epoch tersimpan -> {output_npz_path} ({size_mb:.1f} MB)")
     return output_npz_path
 
 
@@ -264,7 +264,7 @@ if __name__ == "__main__":
     else:
         parts_list = [p.strip() for p in cli_args.parts.split(",") if p.strip()]
 
-    print(f"🚀 Memproses {len(parts_list)} berkas part dari '{cli_args.mat_dir}'...")
+    print(f"Memproses {len(parts_list)} berkas part dari '{cli_args.mat_dir}'...")
     print(f"   Quality Filter Skewness ABP : {'AKTIF (Fan et al. 2021)' if cli_args.check_skewness else 'NONAKTIF'}")
     print(f"   Folder Output               : '{cli_args.output_dir}'")
 
@@ -272,7 +272,7 @@ if __name__ == "__main__":
         in_mat = os.path.join(cli_args.mat_dir, f"part_{part_idx}.mat")
         out_npz = os.path.join(cli_args.output_dir, f"part_{part_idx}_clean.npz")
         if not os.path.exists(in_mat):
-            print(f"⚠️ Berkas {in_mat} tidak ditemukan, dilewati.")
+            print(f"[WARN] Berkas {in_mat} tidak ditemukan, dilewati.")
             continue
         try:
             preprocess_kachuee_part(
@@ -283,5 +283,5 @@ if __name__ == "__main__":
                 max_epochs=cli_args.max_epochs,
             )
         except Exception as exc:
-            print(f"❌ Gagal memproses {in_mat}: {exc}")
+            print(f"[ERROR] Gagal memproses {in_mat}: {exc}")
 

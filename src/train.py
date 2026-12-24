@@ -77,7 +77,7 @@ def register_signal_handlers(logger: logging.Logger):
     """Mencegah proses langsung mati seketika saat SSH disconnect (SIGHUP) atau di-terminate."""
     def handle_signal(sig, frame):
         sig_name = "SIGHUP (SSH Disconnect)" if sig == signal.SIGHUP else f"Signal {sig}"
-        logger.warning(f"\n⚠️  [{sig_name}] Terdeteksi! Menjalankan penyimpanan status darurat...")
+        logger.warning(f"\n[WARN] [{sig_name}] Terdeteksi! Menjalankan penyimpanan status darurat...")
         save_checkpoint(
             checkpoint_dir=TRAINING_STATE["checkpoint_dir"],
             filename="emergency_checkpoint.pt",
@@ -93,7 +93,7 @@ def register_signal_handlers(logger: logging.Logger):
             feature_scaler=TRAINING_STATE["feature_scaler"],
             logger=logger,
         )
-        logger.warning("✅ Checkpoint darurat berhasil disimpan. Anda dapat melanjutkan training via --resume.")
+        logger.warning("[OK] Checkpoint darurat berhasil disimpan. Anda dapat melanjutkan training via --resume.")
         sys.exit(0)
 
     try:
@@ -144,11 +144,11 @@ def get_device(requested: str = "auto", logger: Optional[logging.Logger] = None)
         if dev.type == "cuda":
             device_name = torch.cuda.get_device_name(0)
             vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
-            logger.info(f"✅ Device Akselerator : CUDA ({device_name}, VRAM: {vram_gb:.1f} GB)")
+            logger.info(f"[OK] Device Akselerator : CUDA ({device_name}, VRAM: {vram_gb:.1f} GB)")
         elif dev.type == "mps":
-            logger.info("✅ Device Akselerator : Apple Silicon MPS")
+            logger.info("[OK] Device Akselerator : Apple Silicon MPS")
         else:
-            logger.warning("⚠️  Device Akselerator : CPU (Performa training akan lambat)")
+            logger.warning("[WARN] Device Akselerator : CPU (Performa training akan lambat)")
     return dev
 
 
@@ -209,8 +209,8 @@ def load_dataset_parts(
         elif os.path.exists(npz_target):
             file_paths.append(npz_target)
         elif os.path.exists(mat_target):
-            log_fn(f"🔄 Berkas preprocessed belum ada: {npz_target}")
-            log_fn(f"⚡ Menjalankan alur End-to-End Pra-Pemrosesan untuk Part {p} dari: {mat_target}...")
+            log_fn(f"Berkas preprocessed belum ada: {npz_target}")
+            log_fn(f"Menjalankan alur End-to-End Pra-Pemrosesan untuk Part {p} dari: {mat_target}...")
             
             # Jika hanya smoke-test (max_samples <= 500) dan .npz belum ada, proses secara cepat
             is_smoke_test = (max_samples is not None and max_samples <= 500)
@@ -293,7 +293,7 @@ def save_checkpoint(
     os.rename(temp_path, target_path)
 
     if logger:
-        logger.info(f"💾 Checkpoint tersimpan: {filename} (Epoch {epoch})")
+        logger.info(f"[SAVE] Checkpoint tersimpan: {filename} (Epoch {epoch})")
 
 
 def load_checkpoint(
@@ -309,7 +309,7 @@ def load_checkpoint(
 ) -> Tuple[int, float, Dict[str, list]]:
     """Memulihkan proses training dari checkpoint (Resume)."""
     log_fn = logger.info if logger else print
-    log_fn(f"🔄 Memulihkan status training dari: {checkpoint_path}")
+    log_fn(f"Memulihkan status training dari: {checkpoint_path}")
 
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
     model.load_state_dict(ckpt["model_state_dict"])
@@ -335,7 +335,7 @@ def load_checkpoint(
         "lr": [], "weights": []
     })
 
-    log_fn(f"✅ Berhasil memulihkan Epoch {start_epoch} | Best Val MAE sebelumnya: {best_val_mae:.2f} mmHg")
+    log_fn(f"[OK] Berhasil memulihkan Epoch {start_epoch} | Best Val MAE sebelumnya: {best_val_mae:.2f} mmHg")
     return start_epoch, best_val_mae, history
 
 
@@ -508,7 +508,7 @@ def evaluate_test_set_full(
 
         # AAMI SP10 criteria: MAE <= 5.0 and STD <= 8.0
         aami_pass = bool(mae <= 5.0 and std <= 8.0)
-        aami_label = "✅ LULUS" if aami_pass else "❌ GAGAL"
+        aami_label = "[OK] LULUS" if aami_pass else "[FAIL] GAGAL"
 
         results[name] = {
             "MAE": mae,
@@ -522,14 +522,14 @@ def evaluate_test_set_full(
             "AAMI_Pass": aami_pass,
         }
 
-        logger.info(f"\n  🎯 {name}:")
+        logger.info(f"\n  {name}:")
         logger.info(f"     MAE: {mae:.2f} mmHg | ME (Bias): {me:+.2f} ± {std:.2f} mmHg | RMSE: {rmse:.2f} mmHg")
         logger.info(f"     BHS Protocol : ≤5mmHg={p5:.1f}% | ≤10mmHg={p10:.1f}% | ≤15mmHg={p15:.1f}% → Grade {bhs}")
         logger.info(f"     AAMI SP10    : {aami_label} (Kriteria: MAE ≤ 5 & STD ≤ 8)")
 
     avg_mae = float(np.mean([r["MAE"] for r in results.values()]))
     logger.info("-" * 75)
-    logger.info(f"  📊 RATA-RATA MAE KESELURUHAN: {avg_mae:.2f} mmHg")
+    logger.info(f"  RATA-RATA MAE KESELURUHAN: {avg_mae:.2f} mmHg")
     logger.info("=" * 75)
 
     # ── Simulasi Kalibrasi Personal 1-Titik (Wearable Clinical Mode: AAMI SP10) ──
@@ -574,7 +574,7 @@ def evaluate_test_set_full(
             c_bhs = "D"
 
         c_aami_pass = bool(c_mae <= 5.0 and c_std <= 8.0)
-        c_aami_label = "✅ LULUS" if c_aami_pass else "❌ GAGAL"
+        c_aami_label = "[OK] LULUS" if c_aami_pass else "[FAIL] GAGAL"
 
         cal_results[name] = {
             "MAE": c_mae,
@@ -588,14 +588,14 @@ def evaluate_test_set_full(
             "AAMI_Pass": c_aami_pass,
         }
 
-        logger.info(f"\n  🎯 {name} (Terkalibrasi 1-Titik):")
+        logger.info(f"\n  {name} (Terkalibrasi 1-Titik):")
         logger.info(f"     MAE: {c_mae:.2f} mmHg | ME (Bias): {c_me:+.2f} ± {c_std:.2f} mmHg | RMSE: {c_rmse:.2f} mmHg")
         logger.info(f"     BHS Protocol : ≤5mmHg={c_p5:.1f}% | ≤10mmHg={c_p10:.1f}% | ≤15mmHg={c_p15:.1f}% → Grade {c_bhs}")
         logger.info(f"     AAMI SP10    : {c_aami_label} (Kriteria: MAE ≤ 5 & STD ≤ 8)")
 
     cal_avg_mae = float(np.mean([r["MAE"] for r in cal_results.values()]))
     logger.info("-" * 75)
-    logger.info(f"  📊 RATA-RATA MAE TERKALIBRASI: {cal_avg_mae:.2f} mmHg")
+    logger.info(f"  RATA-RATA MAE TERKALIBRASI: {cal_avg_mae:.2f} mmHg")
     logger.info("=" * 75)
 
     # ── Visualisasi 1: Scatter Plot Prediksi vs Ground Truth ─────────────────────
@@ -621,7 +621,7 @@ def evaluate_test_set_full(
     scatter_path = os.path.join(output_dir, "scatter_pred_vs_true.png")
     plt.savefig(scatter_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    logger.info(f"📈 Grafik scatter tersimpan: {scatter_path}")
+    logger.info(f"Grafik scatter tersimpan: {scatter_path}")
 
     # ── Visualisasi 2: Bland-Altman Agreement Analysis ──────────────────────────
     fig, axes = plt.subplots(1, 3, figsize=(18, 5))
@@ -647,7 +647,7 @@ def evaluate_test_set_full(
     ba_path = os.path.join(output_dir, "bland_altman.png")
     plt.savefig(ba_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    logger.info(f"📈 Grafik Bland-Altman tersimpan: {ba_path}")
+    logger.info(f"Grafik Bland-Altman tersimpan: {ba_path}")
 
     return {
         "test_samples": len(all_trues),
@@ -710,7 +710,7 @@ def plot_training_curves(history: Dict[str, list], output_dir: str, logger: logg
     curve_path = os.path.join(output_dir, "training_curves.png")
     plt.savefig(curve_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    logger.info(f"📈 Grafik kurva pelatihan tersimpan: {curve_path}")
+    logger.info(f"Grafik kurva pelatihan tersimpan: {curve_path}")
 
 
 def main():
@@ -885,7 +885,7 @@ def main():
         train_set = torch.utils.data.Subset(dataset, all_idx[:train_len])
         val_set = torch.utils.data.Subset(dataset, all_idx[train_len:train_len + val_len])
         test_set = torch.utils.data.Subset(dataset, all_idx[train_len + val_len:])
-        logger.info("⚠️  Split Mode: BLOCK (kontigu, tanpa pengacakan, evaluasi lintas-rekaman)")
+        logger.info("[WARN] Split Mode: BLOCK (kontigu, tanpa pengacakan, evaluasi lintas-rekaman)")
     else:
         train_set, val_set, test_set = random_split(
             dataset, [train_len, val_len, test_len],
@@ -897,14 +897,14 @@ def main():
     _med = np.median(_y_all[list(train_set.indices)], axis=0)
     _base = np.abs(_y_all[list(test_set.indices)] - _med).mean(axis=0)
     logger.info(
-        f"📏 Baseline tebak-median (test): SBP {_base[0]:.2f} | DBP {_base[1]:.2f} | MAP {_base[2]:.2f} "
+        f"Baseline tebak-median (test): SBP {_base[0]:.2f} | DBP {_base[1]:.2f} | MAP {_base[2]:.2f} "
         f"| rata-rata {float(_base.mean()):.2f} mmHg  <- MAE model harus lebih rendah dari ini"
     )
 
     # Ekstraksi dan Injeksi Fitur Statistik (Nour et al. 2022 / Ilham Hakim 2025)
     if args.use_features:
         n_feat = len(get_feature_names(args.feature_set)["map"])
-        logger.info(f"🔍 Mengekstrak {n_feat} Fitur Statistik (set '{args.feature_set}', Nour et al. 2022 / Ilham Hakim 2025)...")
+        logger.info(f"Mengekstrak {n_feat} Fitur Statistik (set '{args.feature_set}', Nour et al. 2022 / Ilham Hakim 2025)...")
         raw_x = dataset.X.squeeze(-1).numpy()
         all_extracted = extract_statistical_features(raw_x, feature_set=args.feature_set)
 
@@ -923,7 +923,7 @@ def main():
         dbp_feat_dim = len(feat_names["dbp"])
         map_feat_dim = len(feat_names["map"])
         logger.info(
-            f"✅ Mode Hybrid Aktif: SBP Head (+{sbp_feat_dim} fitur) | "
+            f"[OK] Mode Hybrid Aktif: SBP Head (+{sbp_feat_dim} fitur) | "
             f"DBP Head (+{dbp_feat_dim} fitur) | MAP Head (+{map_feat_dim} fitur)"
         )
     else:
@@ -931,7 +931,7 @@ def main():
         sbp_feat_dim = 0
         dbp_feat_dim = 0
         map_feat_dim = 0
-        logger.info("ℹ️  Mode Pure BiLSTM Aktif (tanpa injeksi fitur statistik terpandu)")
+        logger.info("[INFO] Mode Pure BiLSTM Aktif (tanpa injeksi fitur statistik terpandu)")
 
     train_loader = DataLoader(
         train_set,
@@ -959,7 +959,7 @@ def main():
         persistent_workers=(args.num_workers > 0),
     )
 
-    logger.info(f"📊 Pembagian Data: Train={len(train_set):,} | Val={len(val_set):,} | Test={len(test_set):,}")
+    logger.info(f"Pembagian Data: Train={len(train_set):,} | Val={len(val_set):,} | Test={len(test_set):,}")
     logger.info(f"   Jumlah Iterasi per Epoch: {len(train_loader)} batch")
 
     # 3. Inisialisasi Model, Loss, dan Optimizer
@@ -981,7 +981,7 @@ def main():
     ).to(device)
 
     total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    logger.info(f"✅ Inisialisasi Model: {total_params:,} parameter terlatih")
+    logger.info(f"[OK] Inisialisasi Model: {total_params:,} parameter terlatih")
 
     criterion = AdaptiveMultiTaskLoss(
         loss_fn_type=args.loss_fn,
@@ -1084,7 +1084,7 @@ def main():
 
     best_model_path = os.path.join(args.checkpoint_dir, "best_model.pt")
 
-    logger.info(f"\n🚀 Bismillahir-Rahmanir-Rahim, memulai proses pelatihan dari Epoch {start_epoch + 1} hingga {args.epochs}...")
+    logger.info(f"\nBismillahir-Rahmanir-Rahim, memulai proses pelatihan dari Epoch {start_epoch + 1} hingga {args.epochs}...")
     t_start = time.time()
 
     for epoch in range(start_epoch + 1, args.epochs + 1):
@@ -1145,7 +1145,7 @@ def main():
                 feature_scaler=feature_scaler,
                 logger=None,  # Tidak perlu spam log
             )
-            mark = "★ BEST"
+            mark = "* BEST"
         else:
             mark = ""
 
@@ -1176,7 +1176,7 @@ def main():
 
     total_time = time.time() - t_start
     logger.info("=" * 75)
-    logger.info(f"🎉 Pelatihan Selesai dalam {total_time / 60:.1f} menit ({total_time / 3600:.2f} jam)!")
+    logger.info(f"Pelatihan Selesai dalam {total_time / 60:.1f} menit ({total_time / 3600:.2f} jam)!")
     logger.info(f"Model terbaik tersimpan di: {best_model_path} (Best Avg Val MAE: {best_val_mae:.2f} mmHg)")
 
     # 4. Visualisasi Kurva Pelatihan
@@ -1194,7 +1194,7 @@ def main():
     history_path = os.path.join(output_dir, "training_history.json")
     with open(history_path, "w") as f:
         json.dump(history, f, indent=2)
-    logger.info(f"📄 Riwayat training tersimpan: {history_path}")
+    logger.info(f"[SAVE] Riwayat training tersimpan: {history_path}")
 
     # B. evaluation_results.json
     eval_full = {
@@ -1210,7 +1210,7 @@ def main():
     eval_path = os.path.join(output_dir, "evaluation_results.json")
     with open(eval_path, "w") as f:
         json.dump(eval_full, f, indent=2)
-    logger.info(f"📄 Ringkasan evaluasi tersimpan: {eval_path}")
+    logger.info(f"[SAVE] Ringkasan evaluasi tersimpan: {eval_path}")
 
     # C. final_model_full.pt (Artefak Terintegrasi untuk Deployment/Inference)
     final_bundle_path = os.path.join(output_dir, "final_model_full.pt")
@@ -1232,7 +1232,7 @@ def main():
         "training_args": vars(args),
         "evaluation": eval_full,
     }, final_bundle_path)
-    logger.info(f"📦 Model final deployment tersimpan: {final_bundle_path}")
+    logger.info(f"[SAVE] Model final deployment tersimpan: {final_bundle_path}")
     logger.info("=" * 75)
 
 

@@ -25,7 +25,7 @@ try:
     import serial
     import serial.tools.list_ports
 except ImportError:
-    print("❌ Error: 'pyserial' belum terinstall. Jalankan: pip install pyserial")
+    print("[ERROR] Error: 'pyserial' belum terinstall. Jalankan: pip install pyserial")
     sys.exit(1)
 
 try:
@@ -86,7 +86,7 @@ def find_shimmer_ports() -> List[str]:
 def print_electrode_guide():
     """Menampilkan panduan pemasangan elektroda berdasarkan PDF referensi."""
     print("\n" + "=" * 65)
-    print("📍 PANDUAN PEMASANGAN ELEKTRODA SHIMMER3 ECG (3-LEAD / 5-LEAD)")
+    print("PANDUAN PEMASANGAN ELEKTRODA SHIMMER3 ECG (3-LEAD / 5-LEAD)")
     print("=" * 65)
     print("1. Bersihkan area kulit dengan alkohol swab / tisu.")
     print("2. Pasang elektroda gel pada titik-titik berikut:")
@@ -104,7 +104,7 @@ def print_electrode_guide():
 def print_macos_pairing_guide():
     """Menampilkan panduan pairing Bluetooth di macOS."""
     print("\n" + "!" * 65)
-    print("ℹ️  PANDUAN PAIRING BLUETOOTH DI MACOS:")
+    print("[INFO] PANDUAN PAIRING BLUETOOTH DI MACOS:")
     print("!" * 65)
     print("1. Geser saklar daya Shimmer3 ke posisi 'ON' (LED hijau berkedip).")
     print("2. Buka System Settings > Bluetooth di Mac Anda.")
@@ -198,14 +198,14 @@ def run_test(
     enable_plot: bool = False
 ):
     print("\n" + "=" * 65)
-    print(f"🚀 MEMULAI TEST SHIMMER3 ECG (PORT: {port})")
+    print(f"MEMULAI TEST SHIMMER3 ECG (PORT: {port})")
     print("=" * 65)
 
     csv_file = None
     if save_csv:
         csv_file = open(save_csv, "w", buffering=1)
         csv_file.write("timestamp,sample_count,ch1_raw,ch1_mv,ch2_raw,ch2_mv\n")
-        print(f"💾 Menyimpan data ke file: {save_csv}")
+        print(f"[SAVE] Menyimpan data ke file: {save_csv}")
 
     sample_count = 0
     start_time = None
@@ -220,7 +220,7 @@ def run_test(
 
     def sig_handler(sig, frame):
         nonlocal stop_requested
-        print("\n\n🛑 Sinyal berhenti diterima (Ctrl+C). Menghentikan streaming...")
+        print("\n\n[STOP] Sinyal berhenti diterima (Ctrl+C). Menghentikan streaming...")
         stop_requested = True
 
     signal.signal(signal.SIGINT, sig_handler)
@@ -269,7 +269,7 @@ def run_test(
             actual_fps = sample_count / elapsed if elapsed > 0 else 0.0
             spark = render_ascii_sparkline(ch1_mv, min_val=-1.0, max_val=1.5, width=25)
             sys.stdout.write(
-                f"\r⏱️ {elapsed:5.1f}s | Sampel: {sample_count:6d} | Rate: {actual_fps:5.1f} Hz | "
+                f"\r{elapsed:5.1f}s | Sampel: {sample_count:6d} | Rate: {actual_fps:5.1f} Hz | "
                 f"ECG CH1: {ch1_mv:+6.3f} mV {spark} | CH2: {ch2_mv:+6.3f} mV"
             )
             sys.stdout.flush()
@@ -280,7 +280,7 @@ def run_test(
     ser = None
 
     if mock:
-        print("💡 Berjalan dalam MODE MOCK SIMULATION (Sinyal sintetis).")
+        print("[INFO] Berjalan dalam MODE MOCK SIMULATION (Sinyal sintetis).")
         streamer = MockShimmerStreamer(sample_rate=512)
         streamer.add_stream_callback(packet_callback)
         import threading
@@ -288,41 +288,41 @@ def run_test(
         stream_thread.start()
     else:
         if not SHIMMER_AVAILABLE:
-            print("❌ 'pyshimmer' library belum tersedia. Silakan jalankan: pip install pyshimmer")
+            print("[ERROR] 'pyshimmer' library belum tersedia. Silakan jalankan: pip install pyshimmer")
             return
 
-        print(f"🔌 Membuka serial port: {port} @ {baudrate} baud...")
+        print(f"[CONN] Membuka serial port: {port} @ {baudrate} baud...")
         try:
             ser = serial.Serial(port, baudrate, timeout=None)
         except Exception as e:
-            print(f"❌ Gagal membuka serial port {port}: {e}")
+            print(f"[ERROR] Gagal membuka serial port {port}: {e}")
             print_macos_pairing_guide()
             return
 
         try:
-            print("⏳ Menghubungkan ke Shimmer Bluetooth...")
+            print("[WAIT] Menghubungkan ke Shimmer Bluetooth...")
             shim = ShimmerBluetooth(ser)
             shim.initialize()
 
             try:
                 dev_name = shim.get_device_name()
-                print(f"✅ Terhubung ke Perangkat: {dev_name}")
+                print(f"[OK] Terhubung ke Perangkat: {dev_name}")
             except Exception as e:
-                print(f"ℹ️ Nama perangkat: {e}")
+                print(f"[INFO] Nama perangkat: {e}")
 
             try:
                 sampling_rate = shim.get_sampling_rate()
-                print(f"📊 Sampling Rate Terkonfigurasi: {sampling_rate} Hz")
+                print(f"Sampling Rate Terkonfigurasi: {sampling_rate} Hz")
             except Exception as e:
-                print(f"ℹ️ Sampling rate default info: {e}")
+                print(f"[INFO] Sampling rate default info: {e}")
 
             shim.add_stream_callback(packet_callback)
-            print("\n📡 Memulai akuisisi data streaming...")
+            print("\nMemulai akuisisi data streaming...")
             print("Tekan Ctrl+C kapan saja untuk berhenti.\n")
             shim.start_streaming()
 
         except Exception as e:
-            print(f"\n❌ Terjadi kesalahan saat komunikasi dengan Shimmer: {e}")
+            print(f"\n[ERROR] Terjadi kesalahan saat komunikasi dengan Shimmer: {e}")
             if ser:
                 ser.close()
             return
@@ -383,12 +383,12 @@ def run_test(
             t0 = time.time()
             while not stop_requested:
                 if duration and (time.time() - t0) >= duration:
-                    print(f"\n⏱️ Batas waktu durasi pengujian ({duration}s) selesai.")
+                    print(f"\nBatas waktu durasi pengujian ({duration}s) selesai.")
                     break
                 time.sleep(0.05)
 
     finally:
-        print("\n\n🧹 Menghentikan streaming dan menutup koneksi...")
+        print("\n\nMenghentikan streaming dan menutup koneksi...")
         if mock and streamer:
             streamer.stop_streaming()
         if shim:
@@ -410,7 +410,7 @@ def run_test(
 
     elapsed = (time.time() - start_time) if start_time else 0.0
     print("=" * 65)
-    print("📊 RINGKASAN PENGUJIAN:")
+    print("RINGKASAN PENGUJIAN:")
     print(f"   • Total Durasi : {elapsed:.2f} detik")
     print(f"   • Total Sampel : {sample_count} data")
     if elapsed > 0:
@@ -484,12 +484,12 @@ def main():
     shimmer_ports = find_shimmer_ports()
 
     if args.scan:
-        print("🔍 HASIL PEMINDAIAN PORT SERIAL:")
+        print("HASIL PEMINDAIAN PORT SERIAL:")
         if not all_ports:
             print("   (Tidak ada port serial yang terdeteksi)")
         else:
             for p in all_ports:
-                indicator = " 🌟 [Kandidat Shimmer3]" if p in shimmer_ports else ""
+                indicator = " * [Kandidat Shimmer3]" if p in shimmer_ports else ""
                 print(f"   • {p}{indicator}")
         print_macos_pairing_guide()
         return
@@ -510,11 +510,11 @@ def main():
     if not target_port:
         if shimmer_ports:
             target_port = shimmer_ports[0]
-            print(f"🎯 Port Shimmer terdeteksi otomatis: {target_port}")
+            print(f"[FOUND] Port Shimmer terdeteksi otomatis: {target_port}")
             if len(shimmer_ports) > 1:
-                print(f"ℹ️ Kandidat port lain yang tersedia: {shimmer_ports[1:]}")
+                print(f"[INFO] Kandidat port lain yang tersedia: {shimmer_ports[1:]}")
         else:
-            print("⚠️ Tidak ditemukan port Shimmer3 otomatis.")
+            print("[WARN] Tidak ditemukan port Shimmer3 otomatis.")
             print("\nPort serial yang saat ini terdeteksi pada Mac Anda:")
             if all_ports:
                 for i, p in enumerate(all_ports):
@@ -534,9 +534,9 @@ def main():
                 else:
                     target_port = val
             else:
-                print("💡 Contoh pemanggilan dengan menentukan port manual:")
+                print("[INFO] Contoh pemanggilan dengan menentukan port manual:")
                 print("   python scripts/test_shimmer_ecg.py --port /dev/cu.Shimmer3-XXXX-SPP\n")
-                print("💡 Atau uji coba terlebih dahulu menggunakan simulasi mock:")
+                print("[INFO] Atau uji coba terlebih dahulu menggunakan simulasi mock:")
                 print("   python scripts/test_shimmer_ecg.py --mock\n")
                 return
 

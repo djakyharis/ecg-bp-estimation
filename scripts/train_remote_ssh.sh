@@ -62,7 +62,7 @@ echo "==========================================================================
 
 # Cek GPU
 if command -v nvidia-smi &> /dev/null; then
-    echo "🎮 Status GPU Terdeteksi:"
+    echo "Status GPU Terdeteksi:"
     nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader
     echo "------------------------------------------------------------------------------"
 fi
@@ -70,32 +70,32 @@ fi
 if [ "$MODE" == "tmux" ]; then
     SESSION_NAME="ecg_bp_train"
     if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
-        echo "⚠️ Sesi tmux '$SESSION_NAME' sudah ada!"
+        echo "[WARN] Sesi tmux '$SESSION_NAME' sudah ada!"
         echo "Gunakan 'tmux attach -t $SESSION_NAME' untuk melihatnya."
         exit 1
     fi
-    echo "🚀 Memulai training di dalam sesi tmux: $SESSION_NAME"
+    echo "Memulai training di dalam sesi tmux: $SESSION_NAME"
     tmux new-session -d -s "$SESSION_NAME" "$CMD"
-    echo "✅ Sesi tmux berhasil dibuat dan berjalan di background server."
+    echo "[OK] Sesi tmux berhasil dibuat dan berjalan di background server."
     echo ""
-    echo "📌 Panduan SSH Disconnect:"
+    echo "[INFO] Panduan SSH Disconnect:"
     echo "   - Anda sekarang aman untuk menutup sesi SSH atau laptop Anda."
     echo "   - Untuk masuk ke sesi monitoring: tmux attach -t $SESSION_NAME"
     echo "   - Untuk keluar tanpa mematikan training: tekan Ctrl+B, lalu tekan D"
     echo "   - Untuk melihat log secara langsung: tail -f $LOG_FILE"
 
 elif [ "$MODE" == "nohup" ]; then
-    echo "🚀 Menjalankan via nohup di background..."
+    echo "Menjalankan via nohup di background..."
     nohup $CMD > /dev/null 2>&1 &
     PID=$!
-    echo "✅ Berhasil dijalankan dengan PID: $PID"
+    echo "[OK] Berhasil dijalankan dengan PID: $PID"
     echo "Pantau training dengan: tail -f $LOG_FILE"
 
 elif [ "$MODE" == "foreground" ]; then
-    echo "🚀 Menjalankan langsung di foreground terminal..."
+    echo "Menjalankan langsung di foreground terminal..."
     eval $CMD
 
 else
-    echo "❌ Mode tidak dikenali: $MODE. Pilihan: tmux, nohup, foreground"
+    echo "[ERROR] Mode tidak dikenali: $MODE. Pilihan: tmux, nohup, foreground"
     exit 1
 fi

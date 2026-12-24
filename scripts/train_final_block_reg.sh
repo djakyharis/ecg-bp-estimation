@@ -70,29 +70,29 @@ echo "  File Log        : $LOG_FILE"
 echo "=============================================================================="
 
 if command -v nvidia-smi &> /dev/null; then
-    echo "🎮 Status GPU Terdeteksi:"
+    echo "Status GPU Terdeteksi:"
     nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader
     echo "------------------------------------------------------------------------------"
 fi
 
 if [ "$MODE" == "tmux" ]; then
     SESSION_NAME="train_ecg_final"
-    echo "🚀 Memulai sesi tmux: $SESSION_NAME"
+    echo "Memulai sesi tmux: $SESSION_NAME"
     if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
-        echo "⚠️ Sesi tmux '$SESSION_NAME' sudah berjalan. Lampirkan dengan: tmux attach -t $SESSION_NAME"
+        echo "[WARN] Sesi tmux '$SESSION_NAME' sudah berjalan. Lampirkan dengan: tmux attach -t $SESSION_NAME"
     else
         tmux new-session -d -s "$SESSION_NAME" "cd '$PROJECT_DIR' && $CMD; echo 'Pelatihan selesai. Tekan Enter untuk keluar.'; read"
-        echo "✅ Sesi tmux berhasil diluncurkan!"
-        echo "📌 Untuk memantau training: tmux attach -t $SESSION_NAME"
-        echo "📌 Untuk melihat log live: tail -f $LOG_FILE"
+        echo "[OK] Sesi tmux berhasil diluncurkan!"
+        echo "[INFO] Untuk memantau training: tmux attach -t $SESSION_NAME"
+        echo "[INFO] Untuk melihat log live: tail -f $LOG_FILE"
     fi
 elif [ "$MODE" == "nohup" ]; then
-    echo "🚀 Menjalankan pelatihan di background via nohup..."
+    echo "Menjalankan pelatihan di background via nohup..."
     nohup bash -c "$CMD" > "$LOG_FILE" 2>&1 &
     PID=$!
-    echo "✅ Proses berjalan di PID: $PID"
-    echo "📌 Untuk melihat log: tail -f $LOG_FILE"
+    echo "[OK] Proses berjalan di PID: $PID"
+    echo "[INFO] Untuk melihat log: tail -f $LOG_FILE"
 else
-    echo "🚀 Menjalankan di foreground..."
+    echo "Menjalankan di foreground..."
     eval "$CMD"
 fi
